@@ -1,0 +1,31 @@
+version: "3.7"
+
+services:
+  redis:
+    image: redis:latest
+    command: [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--port",
+        "6379"
+      ]
+    volumes:
+      - redis_data:/data
+    networks:
+      - public_net
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+          #- node.hostname == worker1
+
+volumes:
+  redis_data:
+    external: true
+    name: redis_data
+
+networks:
+  public_net:
+    external: true
+    name: public_net

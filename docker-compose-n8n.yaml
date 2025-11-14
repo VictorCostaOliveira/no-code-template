@@ -1,0 +1,142 @@
+version: "3.8"
+
+services:
+  n8n_editor:
+    image: n8nio/n8n:latest
+    #command: start
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_HOST: postgres_postgres
+      DB_POSTGRESDB_DATABASE: n8n_fila
+      DB_POSTGRESDB_USER: postgres
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD}
+      # criar chave https://acte.ltd/utils/randomkeygen
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      # hosts e URL
+      N8N_HOST: ${N8N_HOST}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_URL}
+      N8N_PROTOCOL: https
+      NODE_ENV: production
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+      # webhooks
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL}
+      # modo de execuçao para fila
+      EXECUTIONS_MODE: queue
+      # redis
+      QUEUE_BULL_REDIS_HOST: redis_redis
+      QUEUE_BULL_REDIS_PORT: 6379
+      QUEUE_BULL_REDIS_DB: 2
+      # bibliotecas utilizadas
+      NODE_FUNCTION_ALLOW_EXTERNAL: moment,lodash,moment-with-locales
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: 336
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.n8n_editor.rule=Host(`${N8N_EDITOR_URL}`)
+        - traefik.http.routers.n8n_editor.service=n8n_editor
+        - traefik.http.routers.n8n_editor.entrypoints=websecure
+        - traefik.http.routers.n8n_editor.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.n8n_editor.tls=true
+        - traefik.http.services.n8n_editor.loadbalancer.server.port=5678
+    networks:
+      - public_net
+
+  n8n_webhook:
+    image: n8nio/n8n:latest
+    command: webhook
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_HOST: postgres_postgres
+      DB_POSTGRESDB_DATABASE: n8n_fila
+      DB_POSTGRESDB_USER: postgres
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD}
+      # criar chave https://acte.ltd/utils/randomkeygen
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      # hosts e URL
+      N8N_HOST: ${N8N_HOST}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_URL}
+      N8N_PROTOCOL: https
+      NODE_ENV: production
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+      # webhooks
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL}
+      # modo de execuçao para fila
+      EXECUTIONS_MODE: queue
+      # redis
+      QUEUE_BULL_REDIS_HOST: redis_redis
+      QUEUE_BULL_REDIS_PORT: 6379
+      QUEUE_BULL_REDIS_DB: 2
+      # bibliotecas utilizadas
+      NODE_FUNCTION_ALLOW_EXTERNAL: moment,lodash,moment-with-locales
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: 336
+    deploy:
+      mode: replicated
+      # pode criar replicas
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.n8n_webhook.rule=Host(`${N8N_WEBHOOK_URL}`)
+        - traefik.http.routers.n8n_webhook.service=n8n_webhook
+        - traefik.http.routers.n8n_webhook.entrypoints=websecure
+        - traefik.http.routers.n8n_webhook.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.n8n_webhook.tls=true
+        - traefik.http.services.n8n_webhook.loadbalancer.server.port=5678
+    networks:
+      - public_net
+
+  n8n_worker:
+    image: n8nio/n8n:latest
+    command: worker --concurrency=3
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_HOST: postgres_postgres
+      DB_POSTGRESDB_DATABASE: n8n_fila
+      DB_POSTGRESDB_USER: postgres
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD}
+      # criar chave https://acte.ltd/utils/randomkeygen
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      # hosts e URL
+      N8N_HOST: ${N8N_HOST}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_URL}
+      N8N_PROTOCOL: https
+      NODE_ENV: production
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
+      # webhooks
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL}
+      # modo de execuçao para fila
+      EXECUTIONS_MODE: queue
+      # redis
+      QUEUE_BULL_REDIS_HOST: redis_redis
+      QUEUE_BULL_REDIS_PORT: 6379
+      QUEUE_BULL_REDIS_DB: 2
+      # bibliotecas utilizadas
+      NODE_FUNCTION_ALLOW_EXTERNAL: moment,lodash,moment-with-locales
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: 336
+    deploy:
+      mode: replicated
+      # pode criar replicas
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+    networks:
+      - public_net
+
+networks:
+  public_net:
+    external: true
+    name: public_net

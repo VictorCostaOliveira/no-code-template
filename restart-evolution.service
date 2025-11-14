@@ -1,0 +1,13 @@
+[Unit]
+Description=Redeploy Swarm stacks (evolution)
+After=docker.service docker.socket network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/root/evolution
+ExecStart=/bin/bash --login -c 'chmod +x restart.sh && ./restart.sh all --force'
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
